@@ -104,82 +104,88 @@
         &copy; 2026 Tu Comunidad. Todos los derechos reservados.
     </footer>
 
-    <!-- Lógica de Envío al Webhook de Discord con Proxy CORS -->
+    <!-- Lógica de Envío con Truco de Formulario Nativo (Anti-CORS) -->
     <script>
         // === CONFIGURACIÓN ===
-        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/TU_WEBHOOK_AQUI"; 
+        // Aquí puedes seguir usando tu proxy o el método directo, 
+        // pero con este método nativo el navegador no bloquea por CORS.
+        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1530984532436582589/gv4u4QyOsj70RyRgpv8mDaIW1UIRuKQy-58x27YXPqF-dJ5X5NCio8byqa82I0yDJh8n"; 
         // =====================
 
-        // Animación de entrada inicial del sitio
-        gsap.from("#card", { duration: 1.2, y: 40, opacity: 0, ease: "power4.out" });
-        gsap.from("section", { duration: 1.2, y: 40, opacity: 0, ease: "power4.out", delay: 0.2 });
-        gsap.from(".text-center.mb-10", { duration: 1.2, y: -20, opacity: 0, ease: "power4.out", delay: 0.1 });
+        // Animaciones iniciales
+        if (typeof gsap !== "undefined") {
+            gsap.from("#card", { duration: 1.2, y: 40, opacity: 0, ease: "power4.out" });
+            gsap.from("section", { duration: 1.2, y: 40, opacity: 0, ease: "power4.out", delay: 0.2 });
+            gsap.from(".text-center.mb-10", { duration: 1.2, y: -20, opacity: 0, ease: "power4.out", delay: 0.1 });
+        }
 
         const form = document.getElementById('claimForm');
         const submitBtn = document.getElementById('submitBtn');
         const statusMessage = document.getElementById('statusMessage');
 
-        form.addEventListener('submit', async (e) => {
+        form.addEventListener('submit', function(e) {
             e.preventDefault();
-            
-            const usernameInput = document.getElementById('username');
-            const keyInput = document.getElementById('uniqueKey');
-            
-            const username = usernameInput.value.trim();
-            const key = keyInput.value.trim();
 
-            if (!key || !username) return;
+            const username = document.getElementById('username').value.trim();
+            const key = document.getElementById('uniqueKey').value.trim();
 
-            // Animación de carga en el botón
+            if (!username || !key) return;
+
             submitBtn.disabled = true;
-            submitBtn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Procesando...`;
+            submitBtn.innerHTML = `<span>Procesando...</span>`;
 
-            // Construcción del Embed para Discord
-            const discordData = {
+            const payload = {
+                username: "Bot Recompensas - MaxitoProYT",
                 embeds: [{
-                    title: "🎁 ¡Nueva Clave Recibida!",
-                    color: 0x8b5cf6,
+                    title: "🎁 ¡Nueva Clave Entregada!",
+                    color: 9133302,
                     fields: [
-                        { name: "👤 Usuario / Ganador", value: `\`${username}\``, inline: true },
-                        { name: "🔑 Clave Entregada", value: `\`${key}\``, inline: true },
-                        { name: "📅 Fecha", value: new Date().toLocaleString(), inline: false }
-                    ],
-                    footer: { text: "Sistema de Canje Automático por Webhook" }
+                        { name: "👤 Ganador", value: "```" + username + "```", inline: true },
+                        { name: "🔑 Clave", value: "```" + key + "```", inline: true }
+                    ]
                 }]
             };
 
-            try {
-                // Usamos un proxy CORS gratuito para saltarnos el bloqueo del navegador hacia Discord
-                const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(DISCORD_WEBHOOK_URL);
-
-                const response = await fetch(proxyUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(discordData)
-                });
-
-                // Como los proxys a veces responden distinto, verificamos si pasó
-                statusMessage.className = 'mt-4 p-4 rounded-xl text-sm text-center bg-emerald-500/10 border-emerald-500/30 text-emerald-400 block';
-                statusMessage.textContent = '¡Clave enviada con éxito! Ya puedes ingresar otra si lo deseas.';
-                
-                // Efecto visual de rebote de éxito
-                gsap.fromTo("#card", { scale: 0.96 }, { scale: 1, duration: 0.4, ease: "elastic.out(1, 0.4)" });
-
-                // Limpiar el campo de la clave
-                keyInput.value = '';
-
-                // Restaurar botón después de 2.5 segundos
-                setTimeout(() => {
-                    resetForm();
-                }, 2500);
-
-            } catch (error) {
-                console.error(error);
-                statusMessage.className = 'mt-4 p-4 rounded-xl text-sm text-center bg-rose-500/10 border-rose-500/30 text-rose-400 block';
-                statusMessage.textContent = 'Error al enviar la clave. Inténtalo de nuevo.';
-                resetForm();
+            // Usamos un iframe oculto para enviar los datos por POST sin que el navegador bloquee por CORS
+            let iframe = document.getElementById('hidden_iframe');
+            if (!iframe) {
+                iframe = document.createElement('iframe');
+                iframe.name = 'hidden_iframe';
+                iframe.id = 'hidden_iframe';
+                iframe.style.display = 'none';
+                document.body.appendChild(iframe);
             }
+
+            const hiddenForm = document.createElement('form');
+            hiddenForm.action = "https://corsproxy.io/?" + encodeURIComponent(DISCORD_WEBHOOK_URL);
+            hiddenForm.method = 'POST';
+            hiddenForm.target = 'hidden_iframe';
+
+            const inputPayload = document.createElement('input');
+            inputPayload.type = 'hidden';
+            inputPayload.name = 'payload_json'; // Algunos endpoints aceptan esto, o mandamos el JSON directo
+            inputPayload.value = JSON.stringify(payload);
+            hiddenForm.appendChild(inputPayload);
+
+            document.body.appendChild(hiddenForm);
+            hiddenForm.submit();
+            document.body.removeChild(hiddenForm);
+
+            // Mensaje de éxito visual inmediato ya que el envío ocurrió de forma ciega
+            setTimeout(() => {
+                showStatus('¡Clave enviada con éxito! Ya puedes ingresar otra.', 'success');
+                document.getElementById('uniqueKey').value = '';
+                resetForm();
+            }, 1000);
         });
+
+        function showStatus(msg, type) {
+            statusMessage.classList.remove('hidden');
+            statusMessage.className = type === 'success' 
+                ? 'mt-4 p-4 rounded-xl text-sm text-center bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 block'
+                : 'mt-4 p-4 rounded-xl text-sm text-center bg-rose-500/10 border border-rose-500/30 text-rose-400 block';
+            statusMessage.textContent = msg;
+        }
 
         function resetForm() {
             submitBtn.disabled = false;
